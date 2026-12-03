@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mariosaad123.github.io/marwan-hemida/sitemap.xml
