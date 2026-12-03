@@ -7,6 +7,7 @@ from urllib.parse import quote, urlparse
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from data import *          # noqa: F403
+import art
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TODAY = datetime.date.today().isoformat()
@@ -53,7 +54,7 @@ def img(src, alt, base="", eager=False, w=800, h=600):
     return f'<img src="{base}{src}" alt="{E(alt)}" width="{w}" height="{h}" {load} decoding="async">'
 
 
-def card(p, base):
+def card(p, base, i):
     cover, gallery = photos(p["id"])
     videos = []
     if p.get("reel"):
@@ -61,23 +62,22 @@ def card(p, base):
         videos.append({"src": base + v, "poster": base + poster})
     data = {"id": p["id"], "name": p["name"], "sizes": p["sizes"],
             "images": [base + x for x in gallery], "videos": videos}
-    badge = f'<span class="badge" dir="ltr">{E(p["badge"])}</span>' if p["badge"] and p["badge"].isascii() else (
-        f'<span class="badge">{E(p["badge"])}</span>' if p["badge"] else "")
+    badge = f'<span class="badge">{E(p["badge"])}</span>' if p["badge"] else ""
     n = len(gallery)
     count = "صورة واحدة" if n == 1 else ("صورتين" if n == 2 else f"{n} {'صور' if n <= 10 else 'صورة'}")
     if videos:
         count += " وفيديو"
-    brands = "، ".join(p["brands"]) or "&nbsp;"
+    brands = "".join(f"<li><bdi>{E(b)}</bdi></li>" for b in p["brands"])
     specs = "".join(f"<li>{E(s)}</li>" for s in p["specs"])
     search = " ".join([p["name"], p["en"], p["desc"], " ".join(p["brands"]), p["badge"]]).lower()
     ask = wa(f"السلام عليكم، محتاج سعر: {p['name']} ({p['en']}).")
     alt = f'{p["name"]} – {p["en"]} | {BRAND} القاهرة'
-    return f'''<article class="card" id="{p["id"]}" data-cat="{p["cat"]}" data-search="{E(search)}" data-product="{E(json.dumps(data, ensure_ascii=False))}">
+    return f'''<article class="card reveal" id="{p["id"]}" data-cat="{p["cat"]}" data-search="{E(search)}" data-product="{E(json.dumps(data, ensure_ascii=False))}" style="--d:{(i % 3) * 90}ms">
 <button class="shot" type="button" data-open aria-label="صور وتفاصيل {E(p["name"])}">{img(cover, alt, base)}{badge}<span class="count">{count}</span></button>
-<div class="body"><div class="title"><h3>{E(p["name"])}</h3><p class="en" dir="ltr">{E(p["en"])}</p></div><p class="desc">{E(p["desc"])}</p>
-<p class="brands"><bdi>{brands}</bdi></p>
-<button type="button" class="more" data-open>المواصفات والمقاسات والصور</button>
-<div class="actions"><button type="button" class="btn line" data-add>{icon("plus")}<span>أضف للطلب</span></button><a class="btn wa" href="{ask}" target="_blank" rel="noopener">{icon("wa")}<span>اسأل عن السعر</span></a></div></div>
+<div class="body"><p class="en" dir="ltr">{E(p["en"])}</p><h3>{E(p["name"])}</h3><p class="desc">{E(p["desc"])}</p>
+<ul class="brands">{brands}</ul>
+<button type="button" class="more" data-open>المواصفات والمقاسات</button>
+<div class="actions"><button type="button" class="btn ghost" data-add>{icon("plus")}<span>أضف للطلب</span></button><a class="btn wa" href="{ask}" target="_blank" rel="noopener">{icon("wa")}<span>اسأل عن السعر</span></a></div></div>
 <div class="info" hidden><p>{E(p["desc"])}</p><ul class="specs">{specs}</ul></div></article>'''
 
 
@@ -128,19 +128,21 @@ def layout(*, title, desc, path, base, body, graph, robots=None):
 <meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="{E(BRAND)}">
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE_URL}assets/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#ffffff">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0a0d13">
 <link rel="icon" href="{base}assets/img/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="{base}assets/img/icon-512.png">
 <link rel="manifest" href="{base}site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="{base}assets/css/style.css">
 <script type="application/ld+json">{ld}</script>
 </head>
 <body data-wa="{PHONE_WA}">
+{art.defs()}
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<div class="progress" aria-hidden="true"></div>
 <header class="top"><div class="wrap">
-<a class="logo" href="{home}"><img src="{base}assets/img/favicon.svg" alt="" width="40" height="40"><span><b>{E(PERSON)}</b><small>للتجارة والتوريدات</small></span></a>
-<nav id="nav" aria-label="القائمة الرئيسية">{nav}<a href="{home}#videos">فيديوهات</a><a href="{home}#contact">تواصل معنا</a></nav>
+<a class="logo" href="{home}"><img src="{base}assets/img/favicon.svg" alt="" width="42" height="42"><span><b>{E(PERSON)}</b><small>للتجارة والتوريدات</small></span></a>
+<nav id="nav" aria-label="القائمة الرئيسية">{nav}<a href="{home}#videos">فيديوهات</a><a href="{home}#faq">أسئلة</a><a href="{home}#contact">تواصل معنا</a></nav>
 <a class="btn wa head-cta" href="{WA_GENERAL}" target="_blank" rel="noopener">{icon("wa")}<span dir="ltr">{PHONE_SHOW}</span></a>
 <button class="burger" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
 </div></header>
@@ -154,7 +156,7 @@ def layout(*, title, desc, path, base, body, graph, robots=None):
 <div class="dock">
 <button type="button" class="fab cart" aria-label="قائمة طلب عرض السعر">{icon("list")}<b id="count" hidden>0</b></button>
 <a class="fab fb" href="{FACEBOOK}" target="_blank" rel="noopener" aria-label="صفحة {E(PERSON)} على فيسبوك">{icon("fb")}</a>
-<a class="fab wa" href="{WA_GENERAL}" target="_blank" rel="noopener" aria-label="تواصل واتساب">{icon("wa")}<span>واتساب</span></a>
+<a class="fab wa" href="{WA_GENERAL}" target="_blank" rel="noopener" aria-label="تواصل واتساب">{icon("wa")}</a>
 </div>
 
 <dialog id="drawer" aria-labelledby="dt"><div class="dh"><h2 id="dt">طلب عرض سعر</h2><button type="button" class="x" data-close aria-label="إغلاق">×</button></div>
@@ -175,8 +177,8 @@ def layout(*, title, desc, path, base, body, graph, robots=None):
 
 
 def faq_html():
-    qs = "".join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in FAQ)
-    return f'<section id="faq" class="sec alt"><div class="wrap narrow"><h2>قبل ما تطلب عرض السعر</h2><div class="faq">{qs}</div></div></section>'
+    qs = "".join(f'<details class="reveal"><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in FAQ)
+    return f'<section id="faq" class="sec"><div class="wrap narrow"><p class="kicker">أسئلة متكررة</p><h2>قبل ما تطلب عرض السعر</h2><div class="faq">{qs}</div></div></section>'
 
 
 def contact():
@@ -191,63 +193,64 @@ def contact():
     if HOURS:
         rows.append(("المواعيد", E(HOURS)))
     dl = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in rows)
-    link = f'<a class="btn line big" href="{E(MAP_LINK)}" target="_blank" rel="noopener">افتح الموقع على الخريطة</a>' if MAP_LINK else ""
+    link = f'<a class="btn ghost big" href="{E(MAP_LINK)}" target="_blank" rel="noopener">افتح الموقع على الخريطة</a>' if MAP_LINK else ""
     side = (f'<div class="map"><iframe src="{E(MAP_EMBED)}" title="موقع {E(BRAND)} على الخريطة" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>'
             if MAP_EMBED else
-            f'<div class="quote"><h3>عندك مقايسة؟</h3><p>ابعت صورة أو PDF للبنود على واتساب، ونرد عليك بعرض السعر.</p><a class="btn wa big" href="{wa("السلام عليكم، هبعت مقايسة محتاج لها عرض سعر.")}" target="_blank" rel="noopener">{icon("wa")}<span>إرسال المقايسة</span></a></div>')
-    return f'''<section id="contact" class="sec dark"><div class="wrap"><h2>تواصل معنا</h2><div class="contact">
-<div><dl>{dl}</dl><div class="row"><a class="btn wa big" href="{WA_GENERAL}" target="_blank" rel="noopener">{icon("wa")}<span>كلمنا واتساب</span></a><a class="btn line big" href="tel:{PHONE_E164}">{icon("phone")}<span>اتصل بينا</span></a>{link}</div></div>
+            f'<div class="box reveal"><h3>عندك مقايسة؟ ابعتها دلوقتي</h3><p>ابعت صورة أو PDF للبنود على واتساب، ونرد عليك بعرض السعر.</p><a class="btn wa big" href="{wa("السلام عليكم، هبعت مقايسة محتاج لها عرض سعر.")}" target="_blank" rel="noopener">{icon("wa")}<span>إرسال المقايسة</span></a></div>')
+    return f'''<section id="contact" class="sec alt"><div class="wrap"><p class="kicker">تواصل</p><h2>تواصل معنا</h2><div class="contact">
+<div><dl>{dl}</dl><div class="row"><a class="btn wa big" href="{WA_GENERAL}" target="_blank" rel="noopener">{icon("wa")}<span>كلمنا واتساب</span></a><a class="btn ghost big" href="tel:{PHONE_E164}">{icon("phone")}<span>اتصل بينا</span></a>{link}</div></div>
 {side}</div></div></section>'''
 
 
 def hero():
-    tiles = "".join(
-        f'<a href="#{pid}">{img(photos(pid)[0], BY_ID[pid]["name"], eager=True)}<span>{E(label)}</span></a>'
-        for pid, label in [("relief-valve", "محابس الحريق"), ("sprinklers", "رشاشات الحريق"),
-                           ("wafer-check", "محابس المياه"), ("hyd-nipple", "الوصلات")])
-    brands = "".join(f'<li>{E(b)}</li>' for b in ["GLOBEL", "RASCO", "Giacomini", "POTTER", "SIRAY", "PCC", "SIAM", "BOTH-WELL"])
-    return f'''<section class="hero"><div class="wrap">
+    drops = "".join(f'<i style="--x:{(i*37)%100}%;--t:{1.1+(i%7)*.17:.2f}s;--w:-{(i%11)*.23:.2f}s"></i>' for i in range(34))
+    floats = "".join(f'<a class="float {cls}" href="#{pid}">{img(photos(pid)[0], BY_ID[pid]["name"], eager=True)}</a>'
+                     for cls, pid in [("f1", "relief-valve"), ("f2", "wafer-check"), ("f3", "gauge")])
+    return f'''<section class="hero"><div class="grid-bg" aria-hidden="true"></div><div class="wrap">
 <div class="copy">
-<h1>مهمات الحريق والمحابس والمواسير في القاهرة</h1>
+<h1>مهمات <em class="fire">الحريق</em><br>والمحابس <em class="water">والمواسير</em><br>من مكان واحد</h1>
 <p class="sub">{E(BRAND_FULL)}: رشاشات ومحابس حريق، محابس مياه وغاز، مواسير سيملس ووصلات، وأجهزة قياس. ابعت المقاس والكمية وخد عرض السعر على واتساب.</p>
-<div class="row"><a class="btn wa big" href="{WA_GENERAL}" target="_blank" rel="noopener">{icon("wa")}<span>اطلب عرض سعر</span></a><a class="btn line big" href="#products">تصفّح المنتجات</a></div>
+<div class="row"><a class="btn wa big" href="{WA_GENERAL}" target="_blank" rel="noopener">{icon("wa")}<span>اطلب عرض سعر</span></a><a class="btn ghost big" href="#products">تصفّح المنتجات</a></div>
+<ul class="stats"><li><b>{len(PRODUCTS)}</b><span>مجموعة منتجات</span></li><li><b>{len(CATEGORIES)}</b><span>أقسام متكاملة</span></li><li><b dir="ltr">½"–24"</b><span>مدى مقاسات واسع</span></li></ul>
 </div>
-<div class="tiles">{tiles}</div>
-</div>
-<div class="wrap brandbar"><p>ماركات متوفرة</p><ul dir="ltr">{brands}</ul></div></section>'''
+<div class="stage"><div class="halo" aria-hidden="true"></div><div class="pipe" aria-hidden="true"></div><div class="head" aria-hidden="true">{art.svg("sprinkler")}</div><div class="rain" aria-hidden="true">{drops}</div>
+{floats}</div>
+</div></section>'''
 
 
 def reel(rid, title):
     v, poster = reel_files(rid)
-    return f'<figure class="reel"><video src="{v}" poster="{poster}" preload="none" controls playsinline aria-label="{E(title)}"></video><figcaption>{E(title)}</figcaption></figure>'
+    return f'<figure class="reel reveal"><video src="{v}" poster="{poster}" preload="none" controls playsinline aria-label="{E(title)}"></video><figcaption>{E(title)}</figcaption></figure>'
 
 
 def home():
+    tape = "".join(f"<span>{E(t)}</span>" for t in ["GLOBEL", "UL-FM", "RASCO", "Giacomini", "SIRAY تركي", "مواسير سيملس", "PN16", "POTTER", "عدادات مياه"])
     cats = "".join(
-        f'<a class="cat" href="{c["id"]}/">{img(photos(c["cover"])[0], c["name"])}'
-        f'<div><h3>{E(c["name"])}</h3><p>{E(c["lead"])}</p><b>{sum(p["cat"] == c["id"] for p in PRODUCTS)} منتجات</b></div></a>'
-        for c in CATEGORIES)
+        f'<a class="cat reveal c-{c["id"]}" href="{c["id"]}/" style="--d:{i*80}ms"><span class="ph">{img(photos(c["cover"])[0], c["name"])}</span>'
+        f'<span class="en" dir="ltr">{c["en"]}</span><h3>{E(c["name"])}</h3><p>{E(c["lead"])}</p><b>{sum(p["cat"] == c["id"] for p in PRODUCTS)} منتجات ←</b></a>'
+        for i, c in enumerate(CATEGORIES))
     filters = '<button type="button" class="on" data-filter="all" aria-pressed="true">الكل</button>' + "".join(
         f'<button type="button" data-filter="{c["id"]}" aria-pressed="false">{E(c["name"])}</button>' for c in CATEGORIES)
-    cards = "".join(card(p, "") for p in PRODUCTS)
+    cards = "".join(card(p, "", i) for i, p in enumerate(PRODUCTS))
     reels = "".join(reel(*r) for r in REELS)
-    steps = "".join(f'<li><b>{i+1}</b><h3>{h}</h3><p>{t}</p></li>' for i, (h, t) in enumerate([
+    steps = "".join(f'<li class="reveal" style="--d:{i*100}ms"><b>{i+1}</b><h3>{h}</h3><p>{t}</p></li>' for i, (h, t) in enumerate([
         ("اختار المنتجات", "أضف اللي محتاجه لقائمة الطلب وحدد المقاس والكمية."),
         ("ابعت على واتساب", "القائمة بتتحول لرسالة جاهزة بضغطة واحدة."),
         ("استلم عرض السعر", "بنراجع التوافر والمنشأ ونرد عليك بالتفاصيل."),
         ("أكّد التوريد", "اتفق على ميعاد وطريقة الاستلام أو الشحن.")]))
     areas = "".join(f"<li>{E(a)}</li>" for a in AREAS)
     body = f'''{hero()}
-<section class="sec alt" id="cats"><div class="wrap"><h2>الأقسام</h2><div class="cats">{cats}</div></div></section>
-<section class="sec" id="products"><div class="wrap"><h2>كل المنتجات</h2>
-<div class="tools"><label class="search">{icon("search")}<input id="q" type="search" placeholder="ابحث: رشاش، سكينة، سيملس…" aria-label="بحث في المنتجات"></label><div class="filters">{filters}</div></div>
+<div class="tape" aria-hidden="true"><div>{tape}{tape}</div></div>
+<section class="sec" id="cats"><div class="wrap"><p class="kicker">الأقسام</p><h2>كل اللي شبكتك محتاجاه</h2><div class="cats">{cats}</div></div></section>
+<section class="sec alt" id="products"><div class="wrap"><p class="kicker">المنتجات</p><h2>الكتالوج الكامل</h2>
+<div class="tools"><label class="search">{icon("search")}<input id="q" type="search" placeholder="ابحث: رشاش، سكينة، سيملس، UL…" aria-label="بحث في المنتجات"></label><div class="filters">{filters}</div></div>
 <div class="products">{cards}</div><p id="none" hidden>مفيش نتيجة. <a href="{WA_GENERAL}" target="_blank" rel="noopener">اسألنا على واتساب</a> عن المنتج.</p></div></section>
-<section class="sec dark" id="videos"><div class="wrap"><h2>فيديوهات المنتجات</h2><div class="reels">{reels}</div>
-<p class="center"><a class="btn line big" href="{FACEBOOK}" target="_blank" rel="noopener">{icon("fb")}<span>تابعنا على فيسبوك</span></a></p></div></section>
-<section class="sec"><div class="wrap"><h2>ألوان رشاشات الحريق ودرجات حرارتها</h2><p class="lead">القيم الشائعة للرشاشات ذات الانتفاخ الزجاجي. الاختيار النهائي حسب تصميم المشروع.</p>
-<ul class="temps"><li style="--c:#f07a12"><b>57°م</b><span>برتقالي</span></li><li style="--c:#d6232a"><b>68°م</b><span>أحمر</span></li><li style="--c:#f2c500"><b>79°م</b><span>أصفر</span></li><li style="--c:#17935a"><b>93°م</b><span>أخضر</span></li><li style="--c:#1f66d1"><b>141°م</b><span>أزرق</span></li></ul></div></section>
-<section class="sec alt"><div class="wrap"><h2>إزاي تطلب</h2><ol class="steps">{steps}</ol></div></section>
-<section class="sec" id="areas"><div class="wrap"><h2>توريد مهمات الحريق والمواسير في القاهرة والجيزة</h2>
+<section class="sec" id="videos"><div class="wrap"><p class="kicker">فيديوهات</p><h2>المنتجات بالحركة</h2><div class="reels">{reels}</div>
+<p class="center"><a class="btn ghost" href="{FACEBOOK}" target="_blank" rel="noopener">{icon("fb")}<span>كل الصور والفيديوهات على فيسبوك</span></a></p></div></section>
+<section class="sec alt"><div class="wrap"><p class="kicker">دليل سريع</p><h2>ألوان رشاشات الحريق ودرجات حرارتها</h2><p class="lead">القيم الشائعة للرشاشات ذات الانتفاخ الزجاجي. الاختيار النهائي حسب تصميم المشروع.</p>
+<ul class="temps"><li style="--c:#ff8a1f"><b>57°م</b><span>برتقالي</span></li><li style="--c:#ee2b2b"><b>68°م</b><span>أحمر</span></li><li style="--c:#ffd21f"><b>79°م</b><span>أصفر</span></li><li style="--c:#25c26e"><b>93°م</b><span>أخضر</span></li><li style="--c:#2f80ff"><b>141°م</b><span>أزرق</span></li></ul></div></section>
+<section class="sec"><div class="wrap"><p class="kicker">إزاي تطلب</p><h2>أربع خطوات وبس</h2><ol class="steps">{steps}</ol></div></section>
+<section class="sec alt" id="areas"><div class="wrap"><p class="kicker">القاهرة الكبرى</p><h2>توريد مهمات الحريق والمواسير في القاهرة والجيزة</h2>
 <p class="lead">لو مشروعك في أي منطقة من دول أو غيرها، ابعت لنا الموقع مع الطلب لتأكيد طريقة وتكلفة التوصيل.</p><ul class="areas">{areas}</ul></div></section>
 {faq_html()}{contact()}'''
     graph = [org_ld(), {"@type": "WebSite", "@id": SITE_URL + "#site", "url": SITE_URL, "name": BRAND, "inLanguage": "ar-EG"},
@@ -259,11 +262,11 @@ def home():
 
 def category(c):
     ps = [p for p in PRODUCTS if p["cat"] == c["id"]]
-    others = "".join(f'<a class="btn line" href="../{o["id"]}/">{E(o["name"])}</a>' for o in CATEGORIES if o["id"] != c["id"])
-    body = f'''<section class="page-head"><div class="wrap"><nav class="crumbs" aria-label="مسار الصفحة"><a href="../">الرئيسية</a> / <span>{E(c["name"])}</span></nav>
+    others = "".join(f'<a class="btn ghost" href="../{o["id"]}/">{E(o["name"])}</a>' for o in CATEGORIES if o["id"] != c["id"])
+    body = f'''<section class="page-head c-{c["id"]}"><div class="grid-bg" aria-hidden="true"></div><div class="wrap"><nav class="crumbs" aria-label="مسار الصفحة"><a href="../">الرئيسية</a> / <span>{E(c["name"])}</span></nav>
 <h1>{E(c["name"])} في القاهرة</h1><p class="sub">{E(c["desc"]).replace("UL-FM", "<bdi class=nw>UL-FM</bdi>")}</p><div class="row"><a class="btn wa big" href="{wa("السلام عليكم، محتاج عرض سعر من قسم " + c["name"])}" target="_blank" rel="noopener">{icon("wa")}<span>اطلب عرض سعر</span></a></div></div></section>
-<section class="sec"><div class="wrap"><h2>{E(c["lead"])}</h2><div class="products">{"".join(card(p, "../") for p in ps)}</div></div></section>
-<section class="sec alt"><div class="wrap center"><h2>أقسام أخرى</h2><div class="row mid">{others}</div></div></section>'''
+<section class="sec alt"><div class="wrap"><h2>{E(c["lead"])}</h2><div class="products">{"".join(card(p, "../", i) for i, p in enumerate(ps))}</div></div></section>
+<section class="sec"><div class="wrap center"><h2>أقسام أخرى</h2><div class="row mid">{others}</div></div></section>'''
     url = SITE_URL + c["id"] + "/"
     graph = [org_ld(), catalog_ld(ps, url), {"@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "الرئيسية", "item": SITE_URL},
@@ -286,7 +289,7 @@ def main():
           + "".join(f"<url><loc>{SITE_URL}{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls) + "</urlset>\n")
     write("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}sitemap.xml\n")
     write("site.webmanifest", json.dumps({"name": BRAND, "short_name": PERSON, "lang": "ar", "dir": "rtl", "start_url": "./", "display": "standalone",
-          "background_color": "#ffffff", "theme_color": "#ffffff", "icons": [{"src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, ensure_ascii=False, indent=1))
+          "background_color": "#0a0d13", "theme_color": "#0a0d13", "icons": [{"src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, ensure_ascii=False, indent=1))
     root = urlparse(SITE_URL).path or "/"
     write("404.html", layout(title="الصفحة غير موجودة | " + BRAND, desc="الصفحة غير موجودة", path="404.html", base=root, robots="noindex",
           body=f'<section class="page-head"><div class="wrap center"><h1>404</h1><p class="sub">الصفحة دي مش موجودة.</p><a class="btn wa big" href="{root}">ارجع للرئيسية</a></div></section>', graph=[org_ld()]))

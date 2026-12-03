@@ -4,6 +4,32 @@
   const $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
+  /* ظهور تدريجي */
+  document.documentElement.classList.add('js');
+  const io = 'IntersectionObserver' in window
+    ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -40px' })
+    : null;
+  $$('.reveal').forEach(n => io ? io.observe(n) : n.classList.add('in'));
+
+  /* شريط التقدم */
+  let ticking = false;
+  addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const root = document.documentElement, max = root.scrollHeight - innerHeight;
+      root.style.setProperty('--p', max > 0 ? scrollY / max : 0);
+      ticking = false;
+    });
+  }, { passive: true });
+
+  /* إضاءة تتبع المؤشر */
+  $$('.card, .cat').forEach(n => n.addEventListener('pointermove', e => {
+    const r = n.getBoundingClientRect();
+    n.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    n.style.setProperty('--my', `${e.clientY - r.top}px`);
+  }));
+
   /* القائمة */
   const burger = $('.burger'), nav = $('#nav');
   const setNav = open => { nav.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
@@ -23,7 +49,7 @@
       const text = norm(c.dataset.search);
       const ok = (filter === 'all' || c.dataset.cat === filter) && words.every(w => text.includes(w));
       c.hidden = !ok;
-      if (ok) shown++;
+      if (ok) { shown++; c.classList.add('in'); }
     });
     if (none) none.hidden = shown > 0;
   };
@@ -61,7 +87,8 @@
   const add = (p, size = '') => {
     const found = cart.find(i => i.id === p.id && i.size === size);
     if (found) found.qty++; else cart.push({ id: p.id, name: p.name, size, qty: 1 });
-    save(); render(); toast('اتضاف لقائمة الطلب');
+    save(); render(); toast('اتضاف لقائمة الطلب ✓');
+    fab.classList.remove('bump'); void fab.offsetWidth; fab.classList.add('bump');
   };
   render();
 
