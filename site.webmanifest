@@ -1,12 +1,12 @@
 {
- "name": "علاء حميدة للتجارة والتوريدات",
- "short_name": "علاء حميدة",
+ "name": "مروان حميدة للتجارة والتوريدات",
+ "short_name": "مروان حميدة",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#0a0d13",
- "theme_color": "#0a0d13",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
  "icons": [
   {
    "src": "assets/img/icon-512.png",
